@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>SkillBuddy AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ══════════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════════ */
+:root {
+  /* Coral-Mint-Cream palette — warm, friendly, energetic */
+  --cream: #FFF8F0;
+  --coral: #FF6B6B;
+  --coral2: #FF8E53;
+  --mint: #00C9A7;
+  --mint2: #4ECDC4;
+  --sky: #45B7D1;
+  --lavender: #A78BFA;
+  --gold: #FFD93D;
+  --rose: #FF6B9D;
+  --navy: #1a1f3a;
+  --text: #1a1f3a;
+  --text2: #5a6178;
+  --text3: #a0a9c0;
+  --border: rgba(26,31,58,0.08);
+  --card-bg: rgba(255,255,255,0.85);
+  --glass: rgba(255,255,255,0.6);
+
+  /* Gradients */
+  --g-hero: linear-gradient(135deg,#FF6B6B,#FF8E53);
+  --g-mint: linear-gradient(135deg,#00C9A7,#45B7D1);
+  --g-sky: linear-gradient(135deg,#45B7D1,#A78BFA);
+  --g-warm: linear-gradient(135deg,#FFD93D,#FF6B9D);
+  --g-night: linear-gradient(160deg,#1a1f3a 0%,#2d1b69 50%,#0d1b2e 100%);
+
+  --r: 22px;
+  --r-sm: 14px;
+  --r-xs: 10px;
+  --sh: 0 8px 32px rgba(26,31,58,0.10);
+  --sh-coral: 0 8px 24px rgba(255,107,107,0.3);
+  --sh-mint: 0 8px 24px rgba(0,201,167,0.25);
+}
+
+/* ══════════════════════════════════════════════
+   RESET
+══════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Outfit',sans-serif;background:linear-gradient(135deg,#ffecd2 0%,#fcb69f 50%,#d4e8c2 100%);display:flex;justify-content:center;align-items:center;min-height:100vh}
+
+/* ══════════════════════════════════════════════
+   PHONE SHELL
+══════════════════════════════════════════════ */
+.phone{
+  width:min(390px,100vw);
+  height:min(844px,100vh);
+  background:var(--cream);
+  border-radius:min(48px,5vw);
+  overflow:hidden;
+  position:relative;
+  display:flex;flex-direction:column;
+  box-shadow:
+    0 50px 100px rgba(0,0,0,0.3),
+    0 0 0 1.5px rgba(255,255,255,0.7) inset,
+    0 0 0 8px rgba(255,255,255,0.15);
+}
+
+/* ══════════════════════════════════════════════
+   SCREEN SYSTEM
+══════════════════════════════════════════════ */
+.scr{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;
+  transform:translateY(16px);
+  transition:opacity .3s cubic-bezier(.4,0,.2,1),transform .3s cubic-bezier(.4,0,.2,1);
+  overflow:hidden;
+}
+.scr.on{opacity:1;pointer-events:all;transform:translateY(0)}
+
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* ══════════════════════════════════════════════
+   STATUS BAR
+══════════════════════════════════════════════ */
+.sbar{height:44px;padding:14px 22px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;position:relative;z-index:5}
+.sbar-t{font-size:15px;font-weight:700;letter-spacing:-0.3px}
+.sbar-r{font-size:13px;display:flex;gap:4px;align-items:center}
+
+/* ══════════════════════════════════════════════
+   BOTTOM NAV
+══════════════════════════════════════════════ */
+.bnav{
+  height:78px;background:rgba(255,255,255,0.92);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-around;
+  padding:0 4px 10px;flex-shrink:0;
+  box-shadow:0 -1px 0 rgba(26,31,58,0.06),0 -8px 32px rgba(26,31,58,0.06);
+}
+.bni{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:7px 10px;border-radius:var(--r-xs);min-width:52px;transition:background .2s}
+.bni:active{background:rgba(255,107,107,0.08)}
+.bni-ic{font-size:21px;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.bni-lb{font-size:10px;font-weight:600;color:var(--text3);transition:color .2s}
+.bni.on .bni-lb{color:var(--coral)}
+.bni.on .bni-ic{transform:scale(1.2)}
+
+/* ══════════════════════════════════════════════
+   SHARED ATOMS
+══════════════════════════════════════════════ */
+.card{background:var(--card-bg);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh)}
+.back-btn{width:36px;height:36px;background:rgba(26,31,58,0.06);border:none;border-radius:var(--r-xs);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;flex-shrink:0;font-family:'Outfit',sans-serif;transition:background .2s}
+.back-btn:active{background:rgba(26,31,58,0.12)}
+.ph{padding:10px 20px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.ph h2{font-size:20px;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+.ph p{font-size:12px;color:var(--text2);margin-top:1px}
+.btn{border:none;border-radius:var(--r-sm);padding:14px 20px;font-family:'Outfit',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:opacity .2s,transform .15s;letter-spacing:-0.2px}
+.btn:active{transform:scale(0.96)}
+.btn-coral{background:var(--g-hero);color:white;box-shadow:var(--sh-coral);width:100%}
+.btn-mint{background:var(--g-mint);color:white;box-shadow:var(--sh-mint);width:100%}
+.btn-ghost{background:rgba(26,31,58,0.06);color:var(--text);width:100%}
+.tag{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.tag-coral{background:rgba(255,107,107,0.12);color:var(--coral)}
+.tag-mint{background:rgba(0,201,167,0.12);color:var(--mint)}
+.tag-sky{background:rgba(69,183,209,0.12);color:var(--sky)}
+.tag-gold{background:rgba(255,217,61,0.18);color:#b8860b}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ══════════════════════════════════════════════
+   S1 — LOGIN
+══════════════════════════════════════════════ */
+#s1{background:linear-gradient(160deg,#fff5ee 0%,#ffe8d6 40%,#e8f8f5 100%)}
+.login-blob{position:absolute;border-radius:50%;pointer-events:none;filter:blur(40px);opacity:.5}
+.login-inner{flex:1;display:flex;flex-direction:column;align-items:center;padding:0 26px 24px;overflow-y:auto;scrollbar-width:none;position:relative;z-index:1}
+.login-inner::-webkit-scrollbar{display:none}
+.bot-anim{width:120px;height:120px;border-radius:50%;background:linear-gradient(145deg,#ffe0cc,#ffd6e8,#c8e8ff);display:flex;align-items:center;justify-content:center;margin:8px auto 18px;animation:botBob 3s ease-in-out infinite;box-shadow:0 16px 40px rgba(255,107,107,0.2),0 0 0 8px rgba(255,107,107,0.06)}
+@keyframes botBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
+.login-heading{font-size:13px;font-weight:500;color:var(--text2);text-align:center;margin-bottom:4px}
+.login-brand{font-size:27px;font-weight:900;text-align:center;margin-bottom:6px;letter-spacing:-1px;background:var(--g-hero);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.login-sub{font-size:13px;color:var(--text2);text-align:center;margin-bottom:24px}
+.inp-wrap{width:100%;margin-bottom:12px}
+.inp-lbl{font-size:12px;font-weight:600;color:var(--text);margin-bottom:5px;display:block;letter-spacing:.2px}
+.inp{width:100%;background:rgba(255,255,255,0.9);border:1.5px solid rgba(26,31,58,0.1);border-radius:var(--r-sm);padding:12px 15px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:500;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s}
+.inp:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,107,107,0.12)}
+.inp::placeholder{color:var(--text3)}
+.divider-row{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:12px;margin:10px 0;width:100%}
+.divider-row::before,.divider-row::after{content:'';flex:1;height:1px;background:rgba(26,31,58,0.08)}
+.g-btn{width:100%;background:white;border:1.5px solid rgba(26,31,58,0.1);border-radius:var(--r-sm);padding:12px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:14px;color:var(--text)}
+.g-logo{width:18px;height:18px;background:conic-gradient(#EA4335 90deg,#FBBC05 90deg 180deg,#34A853 180deg 270deg,#4285F4 270deg);border-radius:50%;flex-shrink:0}
+.login-footer{font-size:12px;color:var(--text2);text-align:center}
+.login-footer b{color:var(--coral);cursor:pointer}
+
+/* ══════════════════════════════════════════════
+   S2 — HOME
+══════════════════════════════════════════════ */
+#s2 .scroll{padding:0 16px 16px}
+.hero-card{background:var(--g-hero);border-radius:26px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:var(--sh-coral)}
+.hero-card::before{content:'';position:absolute;top:-30px;right:-30px;width:160px;height:160px;background:rgba(255,255,255,0.1);border-radius:50%}
+.hero-card::after{content:'';position:absolute;bottom:-50px;right:40px;width:120px;height:120px;background:rgba(255,255,255,0.06);border-radius:50%}
+.hero-greet{font-size:12px;color:rgba(255,255,255,0.8);font-weight:500;margin-bottom:2px}
+.hero-name{font-size:22px;font-weight:800;color:white;margin-bottom:14px;letter-spacing:-0.5px}
+.hero-challenge{background:rgba(0,0,0,0.15);border-radius:16px;padding:14px;backdrop-filter:blur(8px);position:relative;z-index:1}
+.hc-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,0.2);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;color:white;margin-bottom:7px}
+.hc-title{font-size:15px;font-weight:700;color:white;margin-bottom:10px;line-height:1.4}
+.hc-row{display:flex;justify-content:space-between;align-items:center}
+.hc-meta{font-size:12px;color:rgba(255,255,255,0.75);font-weight:500}
+.hc-cta{background:white;color:var(--coral);border:none;border-radius:10px;padding:7px 16px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:-.2px}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat-c{background:white;border:1px solid var(--border);border-radius:var(--r-sm);padding:13px 8px;text-align:center;box-shadow:var(--sh)}
+.stat-val{font-size:22px;font-weight:900;letter-spacing:-1px;font-family:'JetBrains Mono',monospace;margin-bottom:2px}
+.stat-lbl{font-size:11px;color:var(--text2);font-weight:500}
+.sec-h{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px;margin-bottom:10px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.qcard{background:white;border:1px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;position:relative;overflow:hidden;box-shadow:var(--sh);transition:transform .2s,box-shadow .2s}
+.qcard:active{transform:scale(0.96);box-shadow:none}
+.qcard-glow{position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.08}
+.qcard-ic{font-size:28px;display:block;margin-bottom:8px}
+.qcard-title{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px;margin-bottom:2px}
+.qcard-sub{font-size:11px;color:var(--text2)}
+.prog-card{background:white;border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.prog-row:last-child{margin-bottom:0}
+.prog-ic{font-size:18px;flex-shrink:0}
+.prog-lbl{font-size:13px;font-weight:600;color:var(--text);flex:1;letter-spacing:-.2px}
+.prog-pct{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--text2);width:32px;text-align:right;flex-shrink:0}
+.prog-track{flex:1;height:6px;background:rgba(26,31,58,0.07);border-radius:99px;overflow:hidden;min-width:80px}
+.prog-fill{height:100%;border-radius:99px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+
+/* ══════════════════════════════════════════════
+   S3 — AI CHAT
+══════════════════════════════════════════════ */
+#s3{background:linear-gradient(180deg,#f8f4ff 0%,#fff5ee 100%)}
+.chat-top{background:rgba(255,255,255,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;box-shadow:0 2px 20px rgba(26,31,58,0.06)}
+.chat-av{width:42px;height:42px;background:var(--g-hero);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;position:relative;flex-shrink:0;box-shadow:var(--sh-coral)}
+.av-dot{position:absolute;bottom:1px;right:1px;width:10px;height:10px;background:var(--mint);border-radius:50%;border:2px solid white}
+.chat-info h3{font-size:15px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.chat-info p{font-size:11px;color:var(--mint);font-weight:600}
+.chat-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+.chat-body::-webkit-scrollbar{display:none}
+.msg{display:flex;gap:8px;animation:msgPop .22s cubic-bezier(.34,1.56,.64,1)}
+.msg.u{flex-direction:row-reverse}
+@keyframes msgPop{from{opacity:0;transform:translateY(10px) scale(0.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+.msg-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:2px}
+.msg.ai .msg-av{background:var(--g-hero)}
+.msg.u .msg-av{background:var(--g-mint);font-size:12px;font-weight:800;color:white}
+.bub{max-width:78%;padding:10px 14px;font-size:14px;line-height:1.55;font-weight:500;border-radius:18px}
+.msg.ai .bub{background:white;color:var(--text);border-radius:18px 18px 18px 4px;border:1px solid var(--border);box-shadow:0 2px 12px rgba(26,31,58,0.06)}
+.msg.u .bub{background:var(--g-hero);color:white;border-radius:18px 18px 4px 18px}
+.qreps{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+.qr{background:white;border:1.5px solid rgba(255,107,107,0.25);border-radius:99px;padding:6px 13px;font-size:12px;font-weight:600;color:var(--coral);cursor:pointer;transition:all .18s;letter-spacing:-.2px}
+.qr:active{background:var(--coral);color:white;border-color:var(--coral)}
+.typing-dots{display:flex;gap:5px;padding:10px 14px;background:white;border:1px solid var(--border);border-radius:18px 18px 18px 4px;width:fit-content;box-shadow:0 2px 12px rgba(26,31,58,0.06)}
+.td{width:7px;height:7px;background:var(--text3);border-radius:50%;animation:tdA 1.2s ease infinite}
+.td:nth-child(2){animation-delay:.18s}.td:nth-child(3){animation-delay:.36s}
+@keyframes tdA{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+.chat-input-row{padding:10px 12px 12px;background:rgba(255,255,255,0.92);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.chat-inp{flex:1;background:#f4f4f8;border:1.5px solid transparent;border-radius:99px;padding:10px 16px;font-family:'Outfit',sans-serif;font-size:14px;color:var(--text);outline:none;font-weight:500;transition:border-color .2s}
+.chat-inp:focus{border-color:rgba(255,107,107,0.3);background:white}
+.chat-inp::placeholder{color:var(--text3)}
+.ic-btn{width:38px;height:38px;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;transition:transform .15s}
+.ic-btn:active{transform:scale(0.88)}
+.mic{background:#f4f4f8}
+.send{background:var(--g-hero);box-shadow:0 4px 12px rgba(255,107,107,0.3)}
+
+/* ══════════════════════════════════════════════
+   S4 — SKILLS
+══════════════════════════════════════════════ */
+#s4 .scroll{padding:0 16px 16px}
+.skills-hero{background:var(--g-sky);border-radius:22px;padding:18px;margin-bottom:16px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(69,183,209,0.25)}
+.skills-hero::after{content:'🎓';position:absolute;right:-4px;bottom:-8px;font-size:72px;opacity:.15;pointer-events:none}
+.skills-hero h2{font-size:20px;font-weight:800;color:white;letter-spacing:-.5px;margin-bottom:3px}
+.skills-hero p{font-size:13px;color:rgba(255,255,255,.8)}
+.skill-row{background:white;border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:12px;box-shadow:var(--sh);transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden}
+.skill-row:active{transform:scale(0.97);box-shadow:none}
+.skill-ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.skill-body{flex:1;min-width:0}
+.skill-name{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px;margin-bottom:2px}
+.skill-sub{font-size:11px;color:var(--text2);margin-bottom:6px}
+.skill-bar-t{height:5px;background:rgba(26,31,58,0.07);border-radius:99px;overflow:hidden}
+.skill-bar-f{height:100%;border-radius:99px}
+.skill-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:3px;font-family:'JetBrains Mono',monospace}
+.skill-arr{font-size:20px;color:var(--text3);flex-shrink:0}
+
+/* Skill Detail */
+#s4b{background:var(--cream)}
+#s4b .scroll{padding:0 16px 16px}
+.lesson-card{background:white;border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer;box-shadow:var(--sh);transition:border-color .2s,transform .15s}
+.lesson-card:active{transform:scale(0.97)}
+.lesson-card.active-l{border-color:rgba(255,107,107,0.3)}
+.lesson-card.locked-l{opacity:.5;cursor:not-allowed}
+.lc-top{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+.lc-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.lc-title{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.lc-sub{font-size:12px;color:var(--text2)}
+.lc-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* Quiz */
+#s4c{background:var(--cream)}
+#s4c .scroll{padding:0 16px 20px}
+.qprog-wrap{height:7px;background:rgba(26,31,58,0.07);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.qprog{height:100%;background:var(--g-hero);border-radius:99px;transition:width .4s ease}
+.qmeta{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);font-weight:600;margin-bottom:18px}
+.q-text{font-size:18px;font-weight:700;color:var(--text);line-height:1.45;letter-spacing:-.4px;margin-bottom:22px}
+.q-opts{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.qopt{background:white;border:1.5px solid var(--border);border-radius:var(--r-sm);padding:14px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:var(--text);text-align:left;display:flex;align-items:center;gap:11px;transition:all .15s;letter-spacing:-.2px}
+.qopt:hover:not(:disabled){border-color:rgba(255,107,107,0.4);background:#fff8f6}
+.opt-badge{width:28px;height:28px;border-radius:9px;background:rgba(26,31,58,0.06);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.qopt.correct{border-color:var(--mint);background:rgba(0,201,167,0.05)}
+.qopt.correct .opt-badge{background:var(--mint);color:white}
+.qopt.wrong{border-color:var(--coral);background:rgba(255,107,107,0.05)}
+.qopt.wrong .opt-badge{background:var(--coral);color:white}
+.qfb{background:white;border:1.5px solid var(--border);border-radius:var(--r-sm);padding:14px;font-size:13px;line-height:1.6;color:var(--text2);margin-bottom:14px;display:none}
+.qfb.show{display:block}
+.qnxt{display:none}
+.qnxt.show{display:block}
+
+/* ══════════════════════════════════════════════
+   S5 — MOCK INTERVIEW  (dark theme)
+══════════════════════════════════════════════ */
+#s5{background:var(--g-night)}
+.iv-bar{height:44px;padding:14px 20px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.iv-bar-t{font-size:15px;font-weight:700;color:rgba(255,255,255,.9)}
+.iv-bar-r{font-size:13px;color:rgba(255,255,255,.4)}
+.iv-hdr{padding:8px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.iv-title{font-size:17px;font-weight:800;color:white;letter-spacing:-.4px}
+.iv-timer{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:6px 14px;font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:white;transition:background .3s,color .3s}
+.iv-timer.warn{background:rgba(255,107,107,.2);color:#FF6B6B;border-color:rgba(255,107,107,.4)}
+.iv-body{flex:1;display:flex;flex-direction:column;padding:0 16px 8px;gap:10px;min-height:0;overflow:hidden}
+/* AI card */
+.iv-ai-card{background:linear-gradient(135deg,rgba(30,27,75,.9),rgba(45,27,105,.8));border:1px solid rgba(167,139,250,.25);border-radius:var(--r);padding:14px;flex-shrink:0;backdrop-filter:blur(12px)}
+.iv-ai-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.iv-ai-av{width:46px;height:46px;background:var(--g-hero);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;box-shadow:0 0 20px rgba(255,107,107,.4)}
+.iv-ai-nm{font-size:14px;font-weight:700;color:white;letter-spacing:-.3px}
+.iv-ai-role{font-size:11px;color:rgba(255,255,255,.45);font-weight:500}
+.iv-qbadge{margin-left:auto;background:rgba(255,255,255,.1);border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;color:rgba(255,255,255,.6);font-family:'JetBrains Mono',monospace}
+.iv-question{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:14px 14px 14px 4px;padding:13px 14px;font-size:15px;font-weight:600;color:white;line-height:1.6;letter-spacing:-.2px}
+.iv-q-meta{font-size:11px;color:rgba(255,255,255,.35);margin-bottom:6px;font-weight:500}
+/* Camera wrap */
+.cam-wrap{flex:1;border-radius:var(--r);overflow:hidden;background:#000;position:relative;min-height:0;border:1px solid rgba(255,255,255,.1)}
+#iv-vid{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}
+.cam-off-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(5,8,20,.95);text-align:center;padding:20px}
+.cam-off-ic{font-size:50px;opacity:.2}
+.cam-off-title{font-size:15px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:-.3px}
+.cam-off-sub{font-size:12px;color:rgba(255,255,255,.25);line-height:1.6}
+/* overlays */
+.ov{position:absolute}
+.ov-tl{top:10px;left:12px;display:flex;align-items:center;gap:6px}
+.rec-dot{width:8px;height:8px;background:#FF6B6B;border-radius:50%;animation:recBlink 1s infinite}
+@keyframes recBlink{0%,100%{opacity:1}50%{opacity:.15}}
+.rec-txt{font-size:12px;font-weight:800;color:#FF6B6B;font-family:'Outfit',sans-serif}
+.ov-tr{top:10px;right:12px;background:rgba(0,0,0,.55);border-radius:99px;padding:4px 10px;display:flex;align-items:center;gap:5px;backdrop-filter:blur(8px)}
+.cs-dot{width:7px;height:7px;border-radius:50%;background:#FF6B6B}
+.cs-dot.on{background:var(--mint)}
+.cs-txt{font-size:11px;font-weight:700;color:rgba(255,255,255,.7);font-family:'Outfit',sans-serif}
+.ov-bl{bottom:10px;left:12px}
+.ov-br{bottom:10px;right:12px}
+.cam-tag{background:rgba(0,0,0,.6);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;color:white;backdrop-filter:blur(8px);font-family:'Outfit',sans-serif}
+.cam-timer-tag{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700}
+/* status bar */
+.iv-status{margin:0 16px 8px;padding:11px 15px;border-radius:var(--r-sm);font-size:13px;font-weight:600;text-align:center;display:none;flex-shrink:0;letter-spacing:-.2px}
+.iv-status.err{background:rgba(255,107,107,.15);border:1px solid rgba(255,107,107,.3);color:#FF6B6B;display:block}
+.iv-status.ok{background:rgba(0,201,167,.15);border:1px solid rgba(0,201,167,.3);color:var(--mint);display:block}
+/* controls */
+.iv-ctrl-row{display:flex;gap:8px;padding:0 16px 16px;flex-shrink:0}
+.iv-ctrl{flex:1;border:none;border-radius:var(--r-sm);padding:13px 6px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .2s,transform .15s;letter-spacing:-.2px}
+.iv-ctrl:active{transform:scale(0.95)}
+.ctrl-cam{background:var(--g-hero);color:white;box-shadow:0 6px 18px rgba(255,107,107,.35)}
+.ctrl-ans{background:var(--g-mint);color:white;box-shadow:0 6px 18px rgba(0,201,167,.3)}
+.ctrl-skip{background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.18)}
+
+/* ══════════════════════════════════════════════
+   S6 — FEEDBACK
+══════════════════════════════════════════════ */
+#s6 .scroll{padding:0 16px 20px}
+.fb-hero{background:var(--g-mint);border-radius:var(--r);padding:22px;margin-bottom:16px;text-align:center;box-shadow:var(--sh-mint);position:relative;overflow:hidden}
+.fb-hero::after{content:'';position:absolute;top:-40px;left:-40px;width:200px;height:200px;background:rgba(255,255,255,.07);border-radius:50%}
+.fb-ring{width:82px;height:82px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;border:3px solid rgba(255,255,255,.45)}
+.fb-score{font-size:28px;font-weight:900;color:white;font-family:'JetBrains Mono',monospace}
+.fb-hero h2{font-size:19px;font-weight:800;color:white;letter-spacing:-.4px;margin-bottom:3px}
+.fb-hero p{font-size:13px;color:rgba(255,255,255,.8)}
+.fb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.fb-sc{background:white;border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 8px;text-align:center;box-shadow:var(--sh)}
+.fb-sc-ic{font-size:18px;margin-bottom:4px}
+.fb-sc-val{font-size:20px;font-weight:800;font-family:'JetBrains Mono',monospace;margin-bottom:1px;letter-spacing:-.5px}
+.fb-sc-lbl{font-size:10px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.fb-quote{background:linear-gradient(135deg,rgba(255,107,107,.05),rgba(78,205,196,.05));border:1px solid rgba(255,107,107,.15);border-radius:var(--r-sm);padding:14px;font-size:13px;font-weight:600;color:var(--text);line-height:1.65;margin-bottom:12px;letter-spacing:-.1px}
+.fb-section{background:white;border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:10px;box-shadow:var(--sh)}
+.fb-sec-h{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.fb-sec-ic{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.fb-sec-title{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.fb-item{display:flex;gap:8px;margin-bottom:8px;font-size:13px;color:var(--text2);line-height:1.6;font-weight:500}
+.fb-item:last-child{margin-bottom:0}
+.fb-dot-ic{font-size:14px;flex-shrink:0;margin-top:1px}
+
+/* ══════════════════════════════════════════════
+   S7 — PROGRESS
+══════════════════════════════════════════════ */
+#s7 .scroll{padding:0 16px 16px}
+.prog-hero-card{background:var(--g-hero);border-radius:var(--r);padding:20px;margin-bottom:14px;box-shadow:var(--sh-coral)}
+.ph2-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.ph2-info h2{font-size:24px;font-weight:900;color:white;letter-spacing:-1px;margin-bottom:2px}
+.ph2-info p{font-size:13px;color:rgba(255,255,255,.75)}
+.streak-pill{background:rgba(255,255,255,.2);border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:white;white-space:nowrap}
+.week-bars{display:flex;align-items:flex-end;gap:7px;height:68px;padding-top:6px}
+.wbar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.wbar{width:100%;border-radius:6px;background:rgba(255,255,255,.25);min-height:4px;transition:height .8s ease}
+.wbar.today{background:white}
+.wday{font-size:9px;font-weight:700;color:rgba(255,255,255,.7);font-family:'JetBrains Mono',monospace}
+.prog-skills{background:white;border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:12px;box-shadow:var(--sh)}
+.ps-row{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.ps-row:last-child{margin-bottom:0}
+.ps-ic{font-size:18px;flex-shrink:0}
+.ps-name{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.2px}
+.ps-track{flex:1;height:6px;background:rgba(26,31,58,.07);border-radius:99px;overflow:hidden}
+.ps-fill{height:100%;border-radius:99px}
+.ps-pct{font-size:12px;font-weight:700;color:var(--text2);font-family:'JetBrains Mono',monospace;width:32px;text-align:right;flex-shrink:0}
+.act-list{background:white;border:1px solid var(--border);border-radius:var(--r);padding:15px;box-shadow:var(--sh)}
+.act-item{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid rgba(26,31,58,.05)}
+.act-item:last-child{border-bottom:none;padding-bottom:0}
+.act-ic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.act-t{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.2px}
+.act-sub{font-size:11px;color:var(--text3)}
+.act-xp{font-size:13px;font-weight:700;color:var(--mint);font-family:'JetBrains Mono',monospace;margin-left:auto}
+
+/* ══════════════════════════════════════════════
+   S8 — REWARDS
+══════════════════════════════════════════════ */
+#s8 .scroll{padding:0 16px 16px}
+.rew-hero{background:var(--g-warm);border-radius:var(--r);padding:22px;text-align:center;margin-bottom:14px;box-shadow:0 8px 24px rgba(255,107,157,.25)}
+.rew-ic{font-size:52px;display:block;margin-bottom:6px;animation:rewanim 2s ease-in-out infinite}
+@keyframes rewanim{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.05)}}
+.rew-pts{font-size:36px;font-weight:900;color:white;font-family:'JetBrains Mono',monospace;letter-spacing:-1px;margin-bottom:2px}
+.rew-pts-lbl{font-size:13px;color:rgba(255,255,255,.8)}
+.lv-card{background:white;border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:12px;box-shadow:var(--sh)}
+.lv-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}
+.lv-label{font-size:15px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.lv-next{font-size:12px;color:var(--text2)}
+.lv-track{height:10px;background:rgba(26,31,58,.07);border-radius:99px;overflow:hidden}
+.lv-fill{height:100%;background:var(--g-warm);border-radius:99px;width:68%}
+.lv-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:5px;font-family:'JetBrains Mono',monospace}
+.badges-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.badge-c{background:white;border:1px solid var(--border);border-radius:var(--r-sm);padding:13px 8px;text-align:center;box-shadow:var(--sh);transition:transform .2s}
+.badge-c:active{transform:scale(0.94)}
+.badge-c.locked{opacity:.4;filter:grayscale(.8)}
+.badge-ic{font-size:28px;display:block;margin-bottom:6px}
+.badge-name{font-size:12px;font-weight:700;color:var(--text);letter-spacing:-.2px;margin-bottom:2px}
+.badge-desc{font-size:10px;color:var(--text2);line-height:1.4}
+.streak-c{background:white;border:1px solid var(--border);border-radius:var(--r);padding:15px;box-shadow:var(--sh)}
+.sc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.sc-title{font-size:15px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.sc-num{font-size:24px;font-weight:900;color:var(--coral);font-family:'JetBrains Mono',monospace}
+.days-row{display:flex;gap:6px}
+.day-dot{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;border:1.5px solid rgba(26,31,58,.08);font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--text3)}
+.day-dot.done{background:var(--g-hero);border-color:transparent;font-size:16px;color:white}
+.day-dot.today{background:#fff5ee;border-color:var(--coral);color:var(--coral)}
+.day-labels{display:flex;gap:6px;margin-top:5px}
+.dl{width:36px;font-size:10px;text-align:center;color:var(--text3);font-weight:600;font-family:'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+<div class="phone">
+
+<!-- ══════════════════════════════════
+     S1: LOGIN
+══════════════════════════════════ -->
+<div class="scr on" id="s1">
+  <div class="login-blob" style="top:-60px;left:-60px;width:200px;height:200px;background:rgba(255,107,107,.2)"></div>
+  <div class="login-blob" style="bottom:-40px;right:-40px;width:180px;height:180px;background:rgba(0,201,167,.15)"></div>
+  <div class="sbar"><span class="sbar-t">9:41</span><span class="sbar-r">📶 🔋</span></div>
+  <div class="login-inner">
+    <div class="bot-anim">
+      <svg width="80" height="80" viewBox="0 0 120 120" fill="none">
+        <rect x="6" y="42" width="14" height="26" rx="7" fill="#FF6B6B" opacity=".9"/>
+        <rect x="100" y="42" width="14" height="26" rx="7" fill="#FF8E53" opacity=".9"/>
+        <path d="M20 48 Q60 10 100 48" stroke="#FF8E53" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <rect x="26" y="20" width="68" height="8" rx="4" fill="#FF6B6B"/>
+        <rect x="22" y="32" width="76" height="66" rx="28" fill="white"/>
+        <ellipse cx="33" cy="78" rx="8" ry="8" fill="#FECDD3" opacity=".6"/>
+        <ellipse cx="87" cy="78" rx="8" ry="8" fill="#FECDD3" opacity=".6"/>
+        <ellipse cx="45" cy="62" rx="10" ry="11" fill="#FF6B6B"/>
+        <ellipse cx="75" cy="62" rx="10" ry="11" fill="#FF8E53"/>
+        <circle cx="48" cy="59" r="3.5" fill="white"/>
+        <circle cx="78" cy="59" r="3.5" fill="white"/>
+        <path d="M48 79 Q60 90 72 79" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <line x1="60" y1="32" x2="60" y2="14" stroke="#FF6B6B" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="60" cy="10" r="6" fill="#FFD93D"/>
+      </svg>
+    </div>
+    <div class="login-heading">Your personal learning friend</div>
+    <div class="login-brand">SkillBuddy AI</div>
+    <div class="login-sub">Build skills that matter, every day 🚀</div>
+    <div class="inp-wrap"><label class="inp-lbl">Email address</label><input class="inp" placeholder="you@email.com" type="email"/></div>
+    <div class="inp-wrap"><label class="inp-lbl">Password</label><input class="inp" placeholder="••••••••" type="password" style="margin-bottom:0"/></div>
+    <div style="width:100%;margin-bottom:16px;text-align:right;margin-top:5px"><span style="font-size:12px;color:var(--coral);font-weight:600;cursor:pointer">Forgot password?</span></div>
+    <button class="btn btn-coral" onclick="go('s2')" style="margin-bottom:10px">Sign In & Start Learning →</button>
+    <div class="divider-row">or continue with</div>
+    <button class="g-btn" onclick="go('s2')"><div class="g-logo"></div>Continue with Google</button>
+    <div class="login-footer">New here? <b onclick="go('s2')">Create free account</b></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     S2: HOME
+══════════════════════════════════ -->
+<div class="scr" id="s2">
+  <div class="sbar"><span class="sbar-t">9:41</span><div style="display:flex;gap:8px;align-items:center"><span style="cursor:pointer;font-size:19px">🔔</span><span style="cursor:pointer;font-size:19px">⚙️</span></div></div>
+  <div class="scroll">
+    <!-- Hero -->
+    <div class="hero-card" style="margin:0 16px 14px">
+      <div class="hero-greet">Good morning ☀️</div>
+      <div class="hero-name">Welcome back, Alex!</div>
+      <div class="hero-challenge">
+        <div class="hc-badge">🎯 Today's Challenge</div>
+        <div class="hc-title">Practice active listening in a 2-min conversation</div>
+        <div class="hc-row">
+          <span class="hc-meta">⚡ +120 XP · 8 min</span>
+          <button class="hc-cta" onclick="go('s5')">Start →</button>
+        </div>
+      </div>
+    </div>
+    <!-- Stats -->
+    <div class="stats-row" style="padding:0 16px">
+      <div class="stat-c"><div class="stat-val" style="background:var(--g-hero);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">14</div><div class="stat-lbl">Day Streak 🔥</div></div>
+      <div class="stat-c"><div class="stat-val" style="background:var(--g-mint);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">3.2k</div><div class="stat-lbl">Total XP ⚡</div></div>
+      <div class="stat-c"><div class="stat-val" style="background:var(--g-warm);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">86%</div><div class="stat-lbl">Avg Score 🎯</div></div>
+    </div>
+    <!-- Quick -->
+    <div style="padding:14px 16px 0">
+      <div class="sec-h">Quick Access</div>
+      <div class="qgrid">
+        <div class="qcard" onclick="go('s3')"><div class="qcard-glow" style="background:#FF6B6B"></div><span class="qcard-ic">💬</span><div class="qcard-title">AI Chat</div><div class="qcard-sub">Talk with Buddy</div></div>
+        <div class="qcard" onclick="go('s4')"><div class="qcard-glow" style="background:#45B7D1"></div><span class="qcard-ic">📚</span><div class="qcard-title">Skill Learning</div><div class="qcard-sub">Browse all skills</div></div>
+        <div class="qcard" onclick="go('s5')"><div class="qcard-glow" style="background:#FF6B9D"></div><span class="qcard-ic">🎥</span><div class="qcard-title">Interview Prep</div><div class="qcard-sub">Mock interviews</div></div>
+        <div class="qcard" onclick="go('s7')"><div class="qcard-glow" style="background:#00C9A7"></div><span class="qcard-ic">📊</span><div class="qcard-title">My Progress</div><div class="qcard-sub">View analytics</div></div>
+      </div>
+      <!-- Progress -->
+      <div class="sec-h" style="margin-top:4px">Skill Progress</div>
+      <div class="prog-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px">Your Skills</span><span style="font-size:12px;color:var(--text2)">This month</span></div>
+        <div class="prog-row"><span class="prog-ic">💬</span><div style="flex:1"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="prog-lbl">Communication</span><span class="prog-pct">82%</span></div><div class="prog-track"><div class="prog-fill" style="width:82%;background:var(--g-hero)"></div></div></div></div>
+        <div class="prog-row"><span class="prog-ic">🎤</span><div style="flex:1"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="prog-lbl">Public Speaking</span><span class="prog-pct">68%</span></div><div class="prog-track"><div class="prog-fill" style="width:68%;background:var(--g-sky)"></div></div></div></div>
+        <div class="prog-row"><span class="prog-ic">💼</span><div style="flex:1"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="prog-lbl">Interview Skills</span><span class="prog-pct">74%</span></div><div class="prog-track"><div class="prog-fill" style="width:74%;background:var(--g-mint)"></div></div></div></div>
+        <div class="prog-row"><span class="prog-ic">⏰</span><div style="flex:1"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span class="prog-lbl">Time Management</span><span class="prog-pct">51%</span></div><div class="prog-track"><div class="prog-fill" style="width:51%;background:var(--g-warm)"></div></div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="bni on" onclick="go('s2')"><span class="bni-ic">🏠</span><span class="bni-lb">Home</span></div>
+    <div class="bni" onclick="go('s4')"><span class="bni-ic">📚</span><span class="bni-lb">Skills</span></div>
+    <div class="bni" onclick="go('s3')"><span class="bni-ic">💬</span><span class="bni-lb">Chat</span></div>
+    <div class="bni" onclick="go('s7')"><span class="bni-ic">📊</span><span class="bni-lb">Progress</span></div>
+    <div class="bni" onclick="go('s8')"><span class="bni-ic">🏆</span><span class="bni-lb">Rewards</span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     S3: AI CHAT
+══════════════════════════════════ -->
+<div class="scr" id="s3">
+  <div class="sbar" style="background:rgba(255,255,255,.92);backdrop-filter:blur(20px)"><span class="sbar-t">9:41</span><span class="sbar-r">📶 🔋</span></div>
+  <div class="chat-top">
+    <button class="back-btn" onclick="go('s2')">←</button>
+    <div class="chat-av">🤖<div class="av-dot"></div></div>
+    <div class="chat-info"><h3>Buddy AI</h3><p>● Online · Your learning friend</p></div>
+    <span style="margin-left:auto;font-size:20px;color:var(--text2);cursor:pointer">⋮</span>
+  </div>
+  <div class="chat-body" id="chat-msgs">
+    <div class="msg ai">
+      <div class="msg-av">🤖</div>
+      <div>
+        <div class="bub">Hey Alex! 👋 I'm Buddy, your AI learning companion. I'm here to help you grow every single day — communication, interviews, skills, you name it! What would you like to work on? 🚀</div>
+        <div class="qreps">
+          <div class="qr" onclick="quickSend('Help me with communication 💬')">Communication 💬</div>
+          <div class="qr" onclick="quickSend('Give me interview tips! 💼')">Interview tips 💼</div>
+          <div class="qr" onclick="quickSend('Motivate me! 🔥')">Motivate me 🔥</div>
+          <div class="qr" onclick="quickSend('What should I learn today? 📚')">Daily plan 📚</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <button class="ic-btn mic" onclick="toggleMic(this)">🎤</button>
+    <input class="chat-inp" id="chat-inp" placeholder="Message Buddy..." onkeydown="if(event.key==='Enter')sendChat()"/>
+    <button class="ic-btn send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     S4: SKILLS
+══════════════════════════════════ -->
+<div class="scr" id="s4">
+  <div class="sbar"><span class="sbar-t">9:41</span><span class="sbar-r">📶 🔋</span></div>
+  <div class="ph">
+    <button class="back-btn" onclick="go('s2')">←</button>
+    <div><h2>Skill Learning</h2><p>7 skills · Choose your path</p></div>
+  </div>
+  <div class="scroll" style="padding:0 16px 16px">
+    <div class="skills-hero"><h2>Level Up Today 🎯</h2><p>Pick a skill and grow a little every day</p></div>
+    <div id="skill-list">
+      <div class="skill-row" onclick="openSkill('comm')"><div class="skill-ic" style="background:#fff0ee">💬</div><div class="skill-body"><div class="skill-name">Communication Skills</div><div class="skill-sub">12 lessons · Clarity, tone, empathy</div><div class="skill-bar-t"><div class="skill-bar-f" style="width:82%;background:var(--g-hero)"></div></div><div class="skill-meta"><span>82%</span><span>9/12 done</span></div></div><span class="skill-arr">›</span></div>
+      <div class="skill-row" onclick="openSkill('speak')"><div class="skill-ic" style="background:#f0f7ff">🎤</div><div class="skill-body"><div class="skill-name">Public Speaking</div><div class="skill-sub">8 lessons · Stage confidence & delivery</div><div class="skill-bar-t"><div class="skill-bar-f" style="width:68%;background:var(--g-sky)"></div></div><div class="skill-meta"><span>68%</span><span>5/8 done</span></div></div><span class="skill-arr">›</span></div>
+      <div class="skill-row" onclick="openSkill('code')"><div class="skill-ic" style="background:#edfff8">💻</div><div class="skill-body"><div class="skill-name">Coding Basics</div><div class="skill-sub">15 lessons · Python, HTML, logic</div><div class="skill-bar-t"><div class="skill-bar-f" style="width:41%;background:var(--g-mint)"></div></div><div class="skill-meta"><span>41%</span><span>6/15 done</span></div></div><span class="skill-arr">›</span></div>
+      <div class="skill-row" onclick="openSkill('iv')"><div class="skill-ic" style="background:#fff7ed">💼</div><div class="skill-body"><div class="skill-name">Interview Preparation</div><div class="skill-sub">10 lessons · HR, behavioral, technical</div><div class="skill-bar-t"><div class="skill-bar-f" style="width:74%;background:var(--g-warm)"></div></div><div class="skill-meta"><span>74%</span><span>7/10 done</span></div></div><span class="skill-arr">›</span></div>
+      <div class="skill-row" onclick="openSkill('time')"><div class="skill-ic" style="background:#fffbeb">⏰</div><div class="skill-body"><div class="skill-name">Time Management</div><div class="skill-sub">6 lessons · Focus, planning, habits</div><div class="skill-bar-t"><div class="skill-bar-f" style="width:51%;background:linear-gradient(135deg,#FFD93D,#FF8E53)"></div></div><div class="skill-meta"><span>51%</span><span>3/6 done</span></div></div><span class="skill-arr">›</span></div>
+      <div class="skill-row" onclick="openSkill('lead')"><div class="skill-ic" style="background:#fdf4ff">👑</div><div class="skill-body"><div class="skill-name">Leadership Skills</div><div class="skill-sub">9 lessons · Vision, team, strategy</div><div class="skill-bar-t"><div class="skill-bar-f" style="width:39%;background:var(--g-sky)"></div></div><div class="skill-meta"><span>39%</span><span>3/9 done</span></div></div><span class="skill-arr">›</span></div>
+      <div class="skill-row" onclick="openSkill('pers')"><div class="skill-ic" style="background:#f5f0ff">🌟</div><div class="skill-body"><div class="skill-name">Personality Development</div><div class="skill-sub">7 lessons · Mindset, habits, confidence</div><div class="skill-bar-t"><div class="skill-bar-f" style="width:22%;background:var(--g-hero)"></div></div><div class="skill-meta"><span>22%</span><span>1/7 done</span></div></div><span class="skill-arr">›</span></div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="bni" onclick="go('s2')"><span class="bni-ic">🏠</span><span class="bni-lb">Home</span></div>
+    <div class="bni on" onclick="go('s4')"><span class="bni-ic">📚</span><span class="bni-lb">Skills</span></div>
+    <div class="bni" onclick="go('s3')"><span class="bni-ic">💬</span><span class="bni-lb">Chat</span></div>
+    <div class="bni" onclick="go('s7')"><span class="bni-ic">📊</span><span class="bni-lb">Progress</span></div>
+    <div class="bni" onclick="go('s8')"><span class="bni-ic">🏆</span><span class="bni-lb">Rewards</span></div>
+  </div>
+</div>
+
+<!-- S4b: SKILL DETAIL -->
+<div class="scr" id="s4b">
+  <div class="sbar"><span class="sbar-t">9:41</span><span class="sbar-r">📶 🔋</span></div>
+  <div class="ph">
+    <button class="back-btn" onclick="go('s4')">←</button>
+    <div><h2 id="sd-title">Skill</h2><p id="sd-sub">lessons</p></div>
+  </div>
+  <div class="scroll" id="sd-body" style="padding:0 16px 20px"></div>
+</div>
+
+<!-- S4c: QUIZ -->
+<div class="scr" id="s4c">
+  <div class="sbar"><span class="sbar-t">9:41</span><span class="sbar-r">📶 🔋</span></div>
+  <div class="ph">
+    <button class="back-btn" onclick="go('s4b')">←</button>
+    <div><h2>Quick Quiz</h2><p id="qskill-lbl">Communication</p></div>
+  </div>
+  <div class="scroll">
+    <div style="padding:0 16px 20px">
+      <div class="qprog-wrap"><div class="qprog" id="qprog-bar" style="width:20%"></div></div>
+      <div class="qmeta"><span id="qnum-lbl">Q 1 of 5</span><span id="qxp-lbl" style="color:var(--coral);font-weight:700">⚡ 0 XP</span></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="q-opts" id="q-opts"></div>
+      <div class="qfb" id="qfb"></div>
+      <button class="btn btn-coral qnxt" id="qnxt-btn" onclick="nextQ()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     S5: MOCK INTERVIEW + CAMERA
+══════════════════════════════════ -->
+<div class="scr" id="s5">
+  <div class="iv-bar"><span class="iv-bar-t">9:41</span><span class="iv-bar-r">📶 🔋</span></div>
+  <div class="iv-hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="back-btn" style="background:rgba(255,255,255,.1);color:white;border:1px solid rgba(255,255,255,.15)" onclick="exitIV()">←</button>
+      <span class="iv-title">Mock Interview</span>
+    </div>
+    <div class="iv-timer" id="iv-timer">01:00</div>
+  </div>
+  <!-- AI Card -->
+  <div style="padding:0 16px 0;flex-shrink:0">
+    <div class="iv-ai-card">
+      <div class="iv-ai-top">
+        <div class="iv-ai-av">🤖</div>
+        <div><div class="iv-ai-nm">Sarah — AI Interviewer</div><div class="iv-ai-role">HR Simulation · Behavioral Round</div></div>
+        <div class="iv-qbadge" id="iv-qbadge">Q 1/6</div>
+      </div>
+      <div class="iv-question">
+        <div class="iv-q-meta" id="iv-q-meta">Question 1 of 6 · 60 seconds</div>
+        <div id="iv-q-text">"Tell me about your strengths and weaknesses."</div>
+      </div>
+    </div>
+  </div>
+  <!-- Status msg -->
+  <div class="iv-status" id="iv-status"></div>
+  <!-- Camera -->
+  <div class="iv-body">
+    <div class="cam-wrap">
+      <video id="iv-vid" autoplay playsinline muted></video>
+      <div class="cam-off-state" id="cam-off">
+        <div class="cam-off-ic">📷</div>
+        <div class="cam-off-title">Camera Preview</div>
+        <div class="cam-off-sub">Tap "Enable Camera" below<br/>to start your webcam for the interview</div>
+      </div>
+      <!-- overlays, only when camera is on -->
+      <div class="ov ov-tl" id="ov-rec" style="display:none"><div class="rec-dot"></div><span class="rec-txt">REC</span></div>
+      <div class="ov ov-tr"><div class="cs-dot" id="cs-dot"></div><span class="cs-txt" id="cs-txt">Camera Off</span></div>
+      <div class="ov ov-bl" id="ov-you" style="display:none"><div class="cam-tag">You · Live</div></div>
+      <div class="ov ov-br" id="ov-timer-tag" style="display:none"><div class="cam-tag cam-timer-tag" id="cam-timer">00:00</div></div>
+    </div>
+  </div>
+  <!-- Controls -->
+  <div class="iv-ctrl-row">
+    <button class="iv-ctrl ctrl-cam" id="cam-btn" onclick="toggleCam()">📷 Enable Camera</button>
+    <button class="iv-ctrl ctrl-ans" onclick="submitAns()">✅ Answer</button>
+    <button class="iv-ctrl ctrl-skip" onclick="nextIVQ()">⏭ Skip</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     S6: AI FEEDBACK
+══════════════════════════════════ -->
+<div class="scr" id="s6">
+  <div class="sbar"><span class="sbar-t">9:41</span><span class="sbar-r">📶 🔋</span></div>
+  <div class="ph">
+    <button class="back-btn" onclick="go('s5')">←</button>
+    <div><h2>AI Feedback</h2><p>Interview analysis complete</p></div>
+  </div>
+  <div class="scroll">
+    <div style="padding:0 16px 4px">
+      <div class="fb-hero" style="position:relative">
+        <div class="fb-ring"><span class="fb-score" id="fb-score">87</span></div>
+        <h2 id="fb-title">Great Performance! 🌟</h2>
+        <p id="fb-sub">Your best score yet — keep it up!</p>
+      </div>
+      <div class="fb-grid">
+        <div class="fb-sc"><div class="fb-sc-ic">📝</div><div class="fb-sc-val" style="color:var(--coral)" id="fb-gram">9.1</div><div class="fb-sc-lbl">Grammar</div></div>
+        <div class="fb-sc"><div class="fb-sc-ic">💬</div><div class="fb-sc-val" style="color:var(--sky)" id="fb-comm">8.4</div><div class="fb-sc-lbl">Comm.</div></div>
+        <div class="fb-sc"><div class="fb-sc-ic">💪</div><div class="fb-sc-val" style="color:var(--mint)" id="fb-conf">8.9</div><div class="fb-sc-lbl">Confidence</div></div>
+        <div class="fb-sc"><div class="fb-sc-ic">📖</div><div class="fb-sc-val" style="color:var(--lavender)" id="fb-vocab">7.8</div><div class="fb-sc-lbl">Vocabulary</div></div>
+        <div class="fb-sc"><div class="fb-sc-ic">⚡</div><div class="fb-sc-val" style="color:var(--gold);-webkit-text-fill-color:var(--gold)" id="fb-pace">8.2</div><div class="fb-sc-lbl">Pace</div></div>
+        <div class="fb-sc"><div class="fb-sc-ic">👁️</div><div class="fb-sc-val" style="color:var(--rose)" id="fb-eye">7.5</div><div class="fb-sc-lbl">Eye Contact</div></div>
+      </div>
+      <div class="fb-quote" id="fb-quote">"Great job! Your communication is clear and your examples were specific. Try reducing filler words for an even stronger delivery."</div>
+      <div class="fb-section">
+        <div class="fb-sec-h"><div class="fb-sec-ic" style="background:#fff0ee">⚠️</div><div class="fb-sec-title">Grammar Notes</div></div>
+        <div class="fb-item"><span class="fb-dot-ic">🔶</span><span><b>"I was went"</b> → Should be <b>"I went"</b> — avoid double verb forms.</span></div>
+        <div class="fb-item"><span class="fb-dot-ic">🔶</span><span><b>"Me and my team"</b> → Should be <b>"My team and I"</b> — use nominative case as subject.</span></div>
+      </div>
+      <div class="fb-section">
+        <div class="fb-sec-h"><div class="fb-sec-ic" style="background:#edfff8">🚀</div><div class="fb-sec-title">Suggestions to Improve</div></div>
+        <div class="fb-item"><span class="fb-dot-ic">💡</span><span>Add specific numbers & data to strengthen examples — e.g., "improved by 30%".</span></div>
+        <div class="fb-item"><span class="fb-dot-ic">💡</span><span>Reduce filler words ("umm", "like") — detected 3 times in your answer.</span></div>
+        <div class="fb-item"><span class="fb-dot-ic">💡</span><span>Vary sentence length — mix short, punchy sentences with longer ones for better rhythm.</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding-bottom:4px">
+        <button class="btn btn-coral" onclick="go('s5')">Practice Again 🎤</button>
+        <button class="btn btn-ghost" onclick="go('s7')">View Progress 📊</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     S7: PROGRESS
+══════════════════════════════════ -->
+<div class="scr" id="s7">
+  <div class="sbar"><span class="sbar-t">9:41</span><span class="sbar-r">📶 🔋</span></div>
+  <div class="ph">
+    <button class="back-btn" onclick="go('s2')">←</button>
+    <div><h2>My Progress</h2><p>You're crushing it! 🔥</p></div>
+  </div>
+  <div class="scroll">
+    <div style="padding:0 16px 16px">
+      <div class="prog-hero-card">
+        <div class="ph2-top">
+          <div class="ph2-info"><h2>Level 14 🎓</h2><p>1,760 XP to next level</p></div>
+          <div class="streak-pill">🔥 14 days</div>
+        </div>
+        <div class="week-bars">
+          <div class="wbar-col"><div class="wbar" style="height:40%"></div><div class="wday">M</div></div>
+          <div class="wbar-col"><div class="wbar" style="height:65%"></div><div class="wday">T</div></div>
+          <div class="wbar-col"><div class="wbar" style="height:50%"></div><div class="wday">W</div></div>
+          <div class="wbar-col"><div class="wbar" style="height:82%"></div><div class="wday">T</div></div>
+          <div class="wbar-col"><div class="wbar" style="height:55%"></div><div class="wday">F</div></div>
+          <div class="wbar-col"><div class="wbar" style="height:92%"></div><div class="wday">S</div></div>
+          <div class="wbar-col"><div class="wbar today" style="height:70%"></div><div class="wday" style="color:white;font-weight:700">S</div></div>
+        </div>
+      </div>
+      <div class="prog-skills">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px">Skill Progress</span><span style="font-size:12px;color:var(--mint);font-weight:600">↑ +11% this week</span></div>
+        <div class="ps-row"><span class="ps-ic">💬</span><div class="ps-name" style="min-width:100px">Communication</div><div class="ps-track"><div class="ps-fill" style="width:82%;background:var(--g-hero)"></div></div><span class="ps-pct">82%</span></div>
+        <div class="ps-row"><span class="ps-ic">🎤</span><div class="ps-name" style="min-width:100px">Public Speaking</div><div class="ps-track"><div class="ps-fill" style="width:68%;background:var(--g-sky)"></div></div><span class="ps-pct">68%</span></div>
+        <div class="ps-row"><span class="ps-ic">💼</span><div class="ps-name" style="min-width:100px">Interviews</div><div class="ps-track"><div class="ps-fill" style="width:74%;background:var(--g-mint)"></div></div><span class="ps-pct">74%</span></div>
+        <div class="ps-row"><span class="ps-ic">⏰</span><div class="ps-name" style="min-width:100px">Time Mgmt.</div><div class="ps-track"><div class="ps-fill" style="width:51%;background:var(--g-warm)"></div></div><span class="ps-pct">51%</span></div>
+        <div class="ps-row"><span class="ps-ic">👑</span><div class="ps-name" style="min-width:100px">Leadership</div><div class="ps-track"><div class="ps-fill" style="width:39%;background:linear-gradient(135deg,#A78BFA,#45B7D1)"></div></div><span class="ps-pct">39%</span></div>
+      </div>
+      <div class="act-list" style="margin-top:12px">
+        <div style="font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px;margin-bottom:10px">Recent Activity</div>
+        <div class="act-item"><div class="act-ic" style="background:#fff0ee">🎥</div><div><div class="act-t">Mock Interview — HR Round</div><div class="act-sub">Today · Score 87%</div></div><span class="act-xp">+180</span></div>
+        <div class="act-item"><div class="act-ic" style="background:#edfff8">📚</div><div><div class="act-t">Lesson: Active Listening</div><div class="act-sub">Yesterday · 12 min</div></div><span class="act-xp">+90</span></div>
+        <div class="act-item"><div class="act-ic" style="background:#f0f7ff">💬</div><div><div class="act-t">AI Chat — Elevator Pitch</div><div class="act-sub">2 days ago · 20 min</div></div><span class="act-xp">+120</span></div>
+        <div class="act-item"><div class="act-ic" style="background:#fff7ed">🎯</div><div><div class="act-t">Quiz — Public Speaking</div><div class="act-sub">3 days ago · 8 min</div></div><span class="act-xp">+60</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="bni" onclick="go('s2')"><span class="bni-ic">🏠</span><span class="bni-lb">Home</span></div>
+    <div class="bni" onclick="go('s4')"><span class="bni-ic">📚</span><span class="bni-lb">Skills</span></div>
+    <div class="bni" onclick="go('s3')"><span class="bni-ic">💬</span><span class="bni-lb">Chat</span></div>
+    <div class="bni on" onclick="go('s7')"><span class="bni-ic">📊</span><span class="bni-lb">Progress</span></div>
+    <div class="bni" onclick="go('s8')"><span class="bni-ic">🏆</span><span class="bni-lb">Rewards</span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     S8: REWARDS
+══════════════════════════════════ -->
+<div class="scr" id="s8">
+  <div class="sbar"><span class="sbar-t">9:41</span><span class="sbar-r">📶 🔋</span></div>
+  <div class="ph">
+    <button class="back-btn" onclick="go('s2')">←</button>
+    <div><h2>Rewards 🏆</h2><p>Keep earning, keep growing!</p></div>
+  </div>
+  <div class="scroll">
+    <div style="padding:0 16px 16px">
+      <div class="rew-hero"><span class="rew-ic">🪙</span><div class="rew-pts">3,240</div><div class="rew-pts-lbl">Total Points Earned</div></div>
+      <div class="lv-card">
+        <div class="lv-top"><span class="lv-label">🎓 Level 14 — Rising Star</span><span class="lv-next">1,760 XP to Lv.15</span></div>
+        <div class="lv-track"><div class="lv-fill"></div></div>
+        <div class="lv-labels"><span>3,240 XP</span><span>5,000 XP</span></div>
+      </div>
+      <div style="font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.3px;margin-bottom:11px">Earned Badges</div>
+      <div class="badges-grid">
+        <div class="badge-c"><span class="badge-ic">🔥</span><div class="badge-name">Streak Master</div><div class="badge-desc">14 days in a row!</div></div>
+        <div class="badge-c"><span class="badge-ic">💬</span><div class="badge-name">Comm. Pro</div><div class="badge-desc">Mastered communication</div></div>
+        <div class="badge-c"><span class="badge-ic">💼</span><div class="badge-name">Interview Ace</div><div class="badge-desc">Scored 85%+ in mock</div></div>
+        <div class="badge-c"><span class="badge-ic">📚</span><div class="badge-name">Active Learner</div><div class="badge-desc">30 lessons done</div></div>
+        <div class="badge-c"><span class="badge-ic">🚀</span><div class="badge-name">Fast Riser</div><div class="badge-desc">Level 10 in 2 weeks</div></div>
+        <div class="badge-c"><span class="badge-ic">🎯</span><div class="badge-name">Quiz Champ</div><div class="badge-desc">Perfect score x3</div></div>
+        <div class="badge-c locked"><span class="badge-ic">🧠</span><div class="badge-name">Mastermind</div><div class="badge-desc">Reach Level 20</div></div>
+        <div class="badge-c locked"><span class="badge-ic">👑</span><div class="badge-name">SkillBuddy Pro</div><div class="badge-desc">Complete all paths</div></div>
+        <div class="badge-c locked"><span class="badge-ic">🏆</span><div class="badge-name">Gold Learner</div><div class="badge-desc">Score 95% in mock</div></div>
+      </div>
+      <div class="streak-c">
+        <div class="sc-top"><span class="sc-title">Weekly Streak 🔥</span><span class="sc-num">14</span></div>
+        <div class="days-row">
+          <div class="day-dot done">✓</div><div class="day-dot done">✓</div><div class="day-dot done">✓</div>
+          <div class="day-dot done">✓</div><div class="day-dot done">✓</div><div class="day-dot done">✓</div>
+          <div class="day-dot today">▶</div>
+        </div>
+        <div class="day-labels"><span class="dl">M</span><span class="dl">T</span><span class="dl">W</span><span class="dl">T</span><span class="dl">F</span><span class="dl">S</span><span class="dl">S</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="bni" onclick="go('s2')"><span class="bni-ic">🏠</span><span class="bni-lb">Home</span></div>
+    <div class="bni" onclick="go('s4')"><span class="bni-ic">📚</span><span class="bni-lb">Skills</span></div>
+    <div class="bni" onclick="go('s3')"><span class="bni-ic">💬</span><span class="bni-lb">Chat</span></div>
+    <div class="bni" onclick="go('s7')"><span class="bni-ic">📊</span><span class="bni-lb">Progress</span></div>
+    <div class="bni on" onclick="go('s8')"><span class="bni-ic">🏆</span><span class="bni-lb">Rewards</span></div>
+  </div>
+</div>
+
+</div><!-- /phone -->
+
+<script>
+/* ══════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════ */
+let current = 's1';
+function go(id) {
+  if (id === current) return;
+  document.getElementById(current).classList.remove('on');
+  document.getElementById(id).classList.add('on');
+  if (current === 's5' && id !== 's5') stopCam();
+  if (id === 's5') resetIVTimer();
+  current = id;
+}
+
+/* ══════════════════════════════════════════════
+   AI CHAT
+══════════════════════════════════════════════ */
+const RESPONSES = {
+  comm: [
+    "Great choice! 💬 Communication is the superpower of the 21st century. Here's a tip: before speaking, ask yourself — *What does my listener need to understand?* That one habit transforms everything!",
+    "Let's practice! 🎯 Try the **Sandwich Method**:\n1️⃣ Start with something positive\n2️⃣ Give your core message\n3️⃣ End with encouragement\n\nIt works wonders in interviews AND everyday conversations!"
+  ],
+  iv: [
+    "Interview mode activated! 💼 Use the **STAR Method** for every behavioral question:\n\n⭐ Situation — Set the scene\n⭐ Task — Your role\n⭐ Action — What you did\n⭐ Result — The outcome\n\nWant to practice one together?",
+    "Top tip: 🔑 Research the company for 20 minutes before any interview. Know their mission, recent news, and 3 reasons WHY you specifically want this role. Interviewers LOVE specific answers!"
+  ],
+  motiv: [
+    "You're doing INCREDIBLE! 🚀 Every minute you practice compounds into real-world skills. The fact that you're here, learning intentionally — that already puts you ahead of 90% of people. Let's GO! 🔥",
+    "Remember: every expert was once a beginner. 🌟 Progress isn't always visible day-to-day, but look back a week, a month — the growth is real. You've got this. What do you want to work on next?"
+  ],
+  plan: [
+    "Your personalized plan for today! 📋\n\n1️⃣ 10 min — Review one communication lesson\n2️⃣ 5 min — Take the quick quiz\n3️⃣ 15 min — Mock interview practice\n4️⃣ 5 min — Reflect on your answers\n\nJust 35 minutes for massive skill growth! 🚀"
+  ],
+  default: [
+    "That's a great topic! 🌟 I'm here to help you grow every day. Want to practice speaking, do a quiz, or prep for an interview? Just say the word! 😊",
+    "Excellent question! 💡 Curiosity is your greatest asset. Consistent daily practice — even 15 minutes — creates dramatic skill improvements over 30 days. Ready to start today?",
+    "You're asking exactly the right questions! 🎯 Let's focus on making real progress. Which skill do you want to level up first — communication, interviews, or something else?"
+  ]
+};
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function getReply(msg) {
+  const m = msg.toLowerCase();
+  if (/commun|speak|talk|listen|convers/.test(m)) return pick(RESPONSES.comm);
+  if (/interview|job|hire|question|answer|career/.test(m)) return pick(RESPONSES.iv);
+  if (/motiv|inspire|help|stuck|hard|difficult|give up/.test(m)) return pick(RESPONSES.motiv);
+  if (/plan|today|schedule|should|what to/.test(m)) return pick(RESPONSES.plan);
+  return pick(RESPONSES.default);
+}
+
+function addMsg(text, type) {
+  const body = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = `msg ${type}`;
+  const av = type === 'u'
+    ? '<div class="msg-av" style="background:var(--g-mint);font-size:12px;font-weight:800;color:white">A</div>'
+    : '<div class="msg-av">🤖</div>';
+  d.innerHTML = `${av}<div class="bub">${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')}</div>`;
+  body.appendChild(d);
+  body.scrollTop = body.scrollHeight;
+}
+
+function showTyping() {
+  const body = document.getElementById('chat-msgs');
+  const d = document.createElement('div');
+  d.className = 'msg ai'; d.id = 'typing';
+  d.innerHTML = '<div class="msg-av">🤖</div><div class="typing-dots"><div class="td"></div><div class="td"></div><div class="td"></div></div>';
+  body.appendChild(d); body.scrollTop = body.scrollHeight;
+}
+
+function sendChat() {
+  const inp = document.getElementById('chat-inp');
+  const m = inp.value.trim(); if (!m) return;
+  addMsg(m, 'u'); inp.value = '';
+  showTyping();
+  setTimeout(() => {
+    document.getElementById('typing')?.remove();
+    addMsg(getReply(m), 'ai');
+  }, 800 + Math.random() * 700);
+}
+
+function quickSend(t) { document.getElementById('chat-inp').value = t; sendChat(); }
+function toggleMic(btn) {
+  const on = btn.textContent === '🔴';
+  btn.textContent = on ? '🎤' : '🔴';
+  btn.style.background = on ? '' : 'rgba(255,107,107,0.15)';
+}
+
+/* ══════════════════════════════════════════════
+   SKILLS + QUIZ
+══════════════════════════════════════════════ */
+const SKILLS = {
+  comm: {
+    title:'Communication Skills', emoji:'💬', sub:'12 lessons · 9/12 done',
+    lessons:[
+      {title:'Active Listening',sub:'Learn to truly hear others',status:'done',xp:80,tags:['Beginner','10 min']},
+      {title:'Non-Verbal Communication',sub:'Body language & eye contact',status:'done',xp:90,tags:['Beginner','12 min']},
+      {title:'Clarity & Conciseness',sub:'Say more with fewer words',status:'done',xp:100,tags:['Intermediate']},
+      {title:'Empathetic Communication',sub:'Understand and reflect feelings',status:'active',xp:110,tags:['Intermediate','Quiz Ready']},
+      {title:'Assertiveness Training',sub:'Express yourself confidently',status:'locked',xp:120,tags:['Advanced']},
+    ],
+    qs:[
+      {q:'What is the most important element of active listening?',opts:['Speaking clearly','Giving full attention','Nodding frequently','Taking notes'],a:1,exp:'Active listening means giving undivided attention — setting aside your own thoughts to truly understand the speaker.'},
+      {q:'Which is an example of non-verbal communication?',opts:['Sending an email','Eye contact and posture','Writing a report','Using formal words'],a:1,exp:'Non-verbal communication includes body language, eye contact, facial expressions, posture, and gestures.'},
+      {q:'"Concise" communication means:',opts:['Talking for a long time','Using technical jargon','Saying what\'s needed, no more','Always being formal'],a:2,exp:'Concise = clear and brief. Say exactly what needs to be said without unnecessary filler words.'},
+      {q:'What does empathetic communication involve?',opts:['Always agreeing with others','Understanding others\' feelings','Avoiding conflict at all costs','Speaking slowly'],a:1,exp:'Empathetic communication means understanding and acknowledging the other person\'s feelings and perspective.'},
+      {q:'The best way to improve communication skills is:',opts:['Reading about it only','Watching others communicate','Consistent daily practice','Avoiding hard conversations'],a:2,exp:'Like any skill, communication improves through consistent practice — speaking, listening, reflecting, adjusting.'}
+    ]
+  },
+  speak: {
+    title:'Public Speaking',emoji:'🎤',sub:'8 lessons · 5/8 done',
+    lessons:[
+      {title:'Overcoming Stage Fright',sub:'Techniques to calm nerves',status:'done',xp:80},
+      {title:'Voice Modulation',sub:'Pitch, pace and power',status:'done',xp:90},
+      {title:'Structuring Your Speech',sub:'Intro, body, conclusion',status:'active',xp:100},
+      {title:'Storytelling for Speakers',sub:'Engage with narrative',status:'locked',xp:120},
+    ],
+    qs:[
+      {q:'Best technique to reduce stage fright?',opts:['Avoid eye contact','Deep breathing before speaking','Speak very fast','Read from notes'],a:1,exp:'Deep breathing activates the parasympathetic nervous system, calming your body before you speak.'},
+      {q:'Voice modulation refers to:',opts:['Speaking loudly only','Varying pitch, pace & tone','Using a microphone','Memorizing scripts'],a:1,exp:'Voice modulation = varying pitch, speed, volume, and tone to keep the audience engaged.'},
+      {q:'A good speech structure follows:',opts:['Conclusion first','Random order','Introduction, body, conclusion','Only the main point'],a:2,exp:'Every effective speech: Introduction (hook) → Body (main points) → Conclusion (summary & call to action).'}
+    ]
+  },
+  code: {
+    title:'Coding Basics',emoji:'💻',sub:'15 lessons · 6/15 done',
+    lessons:[
+      {title:'What is Programming?',sub:'How computers think',status:'done',xp:60},
+      {title:'Variables & Data Types',sub:'Storing and using data',status:'done',xp:70},
+      {title:'Loops & Conditions',sub:'Control flow basics',status:'active',xp:80},
+      {title:'Functions',sub:'Reusable code blocks',status:'locked',xp:90},
+    ],
+    qs:[
+      {q:'What is a variable in programming?',opts:['A fixed value','A named storage location for data','A type of function','A programming language'],a:1,exp:'A variable is a named container that stores data values which can be changed during execution.'},
+      {q:'A "for loop" is used to:',opts:['Define a function','Store data','Repeat code a set number of times','Connect to the internet'],a:2,exp:'A for loop repeats a block of code for a specified number of iterations or over a collection.'}
+    ]
+  },
+  iv: {
+    title:'Interview Preparation',emoji:'💼',sub:'10 lessons · 7/10 done',
+    lessons:[
+      {title:'STAR Method Mastery',sub:'Structure behavioral answers',status:'done',xp:100},
+      {title:'Common HR Questions',sub:'Strengths, weaknesses, goals',status:'done',xp:90},
+      {title:'Technical Interview Prep',sub:'Problem solving approach',status:'active',xp:110},
+      {title:'Salary Negotiation',sub:'Know your worth',status:'locked',xp:130},
+    ],
+    qs:[
+      {q:'STAR stands for:',opts:['Skills, Tasks, Actions, Results','Situation, Task, Action, Result','Strategy, Tactics, Achievement, Review','Strength, Team, Ability, Role'],a:1,exp:'STAR = Situation (context), Task (your role), Action (what you did), Result (the outcome).'},
+      {q:'When asked "What\'s your weakness?", best approach is:',opts:['Say you have no weaknesses','Genuine weakness + what you\'re doing to improve','List all your flaws','Change the subject'],a:1,exp:'Be genuine about a real (but not critical) weakness, then explain the steps you\'re taking to improve.'}
+    ]
+  },
+  time: {
+    title:'Time Management',emoji:'⏰',sub:'6 lessons · 3/6 done',
+    lessons:[
+      {title:'Pomodoro Technique',sub:'25-min focus sessions',status:'done',xp:70},
+      {title:'Priority Matrix',sub:'Urgent vs important',status:'active',xp:80},
+      {title:'Eliminating Distractions',sub:'Deep work principles',status:'locked',xp:90},
+    ],
+    qs:[
+      {q:'The Pomodoro Technique involves:',opts:['Working 8 hours without breaks','25 min work + 5 min break cycles','Multitasking always','No planning at all'],a:1,exp:'Pomodoro: 25 minutes focused work → 5 minute break → repeat. After 4 cycles, take a 15-30 min break.'}
+    ]
+  },
+  lead: {
+    title:'Leadership Skills',emoji:'👑',sub:'9 lessons · 3/9 done',
+    lessons:[
+      {title:'What Makes a Leader?',sub:'Traits and qualities',status:'done',xp:80},
+      {title:'Vision & Goal Setting',sub:'Leading with purpose',status:'active',xp:90},
+      {title:'Team Motivation',sub:'Inspiring others',status:'locked',xp:100},
+    ],
+    qs:[
+      {q:'Leadership is primarily about:',opts:['Having a title or position','Inspiring others toward a shared goal','Making all decisions alone','Being the loudest voice'],a:1,exp:'True leadership = inspiring, guiding, and empowering others to achieve a shared vision — not authority.'}
+    ]
+  },
+  pers: {
+    title:'Personality Development',emoji:'🌟',sub:'7 lessons · 1/7 done',
+    lessons:[
+      {title:'Self-Awareness',sub:'Understanding yourself deeply',status:'done',xp:80},
+      {title:'Building Confidence',sub:'Believe in your potential',status:'active',xp:90},
+      {title:'Growth Mindset',sub:'Embrace challenges',status:'locked',xp:100},
+    ],
+    qs:[
+      {q:'A growth mindset means:',opts:['Talent is fixed','Abilities can develop with effort','Avoiding challenges','Only doing easy tasks'],a:1,exp:'Growth mindset (Carol Dweck): believing abilities can be developed through dedication and hard work.'}
+    ]
+  }
+};
+
+let curSkill = 'comm';
+function openSkill(key) {
+  curSkill = key;
+  const d = SKILLS[key];
+  document.getElementById('sd-title').textContent = d.emoji + ' ' + d.title;
+  document.getElementById('sd-sub').textContent = d.sub;
+  const body = document.getElementById('sd-body');
+  body.innerHTML = '';
+  const wrap = document.createElement('div');
+
+  // Lessons header
+  const lh = document.createElement('div');
+  lh.style.cssText = 'font-size:13px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px';
+  lh.textContent = 'Lessons'; wrap.appendChild(lh);
+
+  d.lessons.forEach(l => {
+    const c = document.createElement('div');
+    c.className = `lesson-card ${l.status === 'active' ? 'active-l' : ''} ${l.status === 'locked' ? 'locked-l' : ''}`;
+    const numStyle = l.status === 'done' ? 'background:var(--g-mint);color:white' :
+                     l.status === 'active' ? 'background:var(--g-hero);color:white' :
+                     'background:rgba(26,31,58,.07);color:var(--text3)';
+    const numTxt = l.status === 'done' ? '✓' : l.status === 'active' ? '▶' : '🔒';
+    const tags = (l.tags || []).map(t => `<span class="tag tag-coral">${t}</span>`).join('');
+    c.innerHTML = `<div class="lc-top"><div class="lc-num" style="${numStyle}">${numTxt}</div><div><div class="lc-title">${l.title}</div><div class="lc-sub">${l.sub}</div></div><span style="margin-left:auto;font-size:12px;font-weight:700;color:var(--mint)">+${l.xp} XP</span></div>${tags ? `<div class="lc-tags">${tags}</div>` : ''}`;
+    if (l.status !== 'locked') c.onclick = () => startQuiz(key);
+    wrap.appendChild(c);
+  });
+
+  // Quiz button
+  const qh = document.createElement('div');
+  qh.style.cssText = 'font-size:13px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin:16px 0 10px';
+  qh.textContent = 'Practice Quiz'; wrap.appendChild(qh);
+  const qb = document.createElement('button');
+  qb.className = 'btn btn-coral';
+  qb.textContent = `🎯 Take ${d.title} Quiz (+${d.qs.length * 10} XP)`;
+  qb.onclick = () => startQuiz(key);
+  wrap.appendChild(qb);
+
+  body.appendChild(wrap);
+  go('s4b');
+}
+
+/* ── Quiz Engine ── */
+let qState = { idx: 0, score: 0, answered: false, qs: [] };
+
+function startQuiz(key) {
+  const d = SKILLS[key];
+  qState = { idx: 0, score: 0, answered: false, qs: d.qs };
+  document.getElementById('qskill-lbl').textContent = d.title;
+  renderQ();
+  go('s4c');
+}
+
+function renderQ() {
+  const q = qState.qs[qState.idx];
+  const total = qState.qs.length;
+  document.getElementById('qprog-bar').style.width = (qState.idx / total * 100) + '%';
+  document.getElementById('qnum-lbl').textContent = `Q ${qState.idx + 1} of ${total}`;
+  document.getElementById('qxp-lbl').textContent = `⚡ ${qState.score} XP`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('qfb').className = 'qfb';
+  document.getElementById('qnxt-btn').className = 'btn btn-coral qnxt';
+  qState.answered = false;
+
+  const opts = document.getElementById('q-opts');
+  opts.innerHTML = '';
+  ['A','B','C','D'].forEach((letter, i) => {
+    if (i >= q.opts.length) return;
+    const b = document.createElement('button');
+    b.className = 'qopt';
+    b.innerHTML = `<span class="opt-badge">${letter}</span><span>${q.opts[i]}</span>`;
+    b.onclick = () => answerQ(i, b, i === q.a);
+    opts.appendChild(b);
+  });
+}
+
+function answerQ(idx, btn, correct) {
+  if (qState.answered) return;
+  qState.answered = true;
+  document.querySelectorAll('.qopt').forEach(b => b.disabled = true);
+  const correctBtn = document.querySelectorAll('.qopt')[qState.qs[qState.idx].a];
+  if (correct) { btn.classList.add('correct'); qState.score += 10; }
+  else { btn.classList.add('wrong'); correctBtn.classList.add('correct'); }
+  const fb = document.getElementById('qfb');
+  fb.innerHTML = `${correct ? '✅ <b>Correct!</b>' : '❌ <b>Not quite.'}</b> ${qState.qs[qState.idx].exp}`;
+  fb.classList.add('show');
+  document.getElementById('qxp-lbl').textContent = `⚡ ${qState.score} XP`;
+  document.getElementById('qnxt-btn').classList.add('show');
+}
+
+function nextQ() {
+  qState.idx++;
+  if (qState.idx >= qState.qs.length) {
+    document.getElementById('q-text').textContent = `🎉 Quiz Complete! You earned ${qState.score} XP!`;
+    document.getElementById('q-opts').innerHTML = '';
+    document.getElementById('qfb').className = 'qfb';
+    document.getElementById('qprog-bar').style.width = '100%';
+    document.getElementById('qnum-lbl').textContent = 'Done!';
+    const nb = document.getElementById('qnxt-btn');
+    nb.classList.add('show'); nb.textContent = '← Back to Skills';
+    nb.onclick = () => go('s4');
+  } else { renderQ(); }
+}
+
+/* ══════════════════════════════════════════════
+   MOCK INTERVIEW
+══════════════════════════════════════════════ */
+const IV_QS = [
+  '"Tell me about yourself and your professional background."',
+  '"What are your greatest strengths and weaknesses?"',
+  '"Where do you see yourself in the next 5 years?"',
+  '"Describe a challenging situation you overcame at work or school."',
+  '"Why do you want this position? What motivates you?"',
+  '"Tell me about a time you worked in a team. What was your contribution?"',
+];
+let ivIdx = 0, ivTimer = null, ivSecs = 60;
+
+function resetIVTimer() {
+  clearInterval(ivTimer); ivSecs = 60;
+  updateIVDisplay();
+}
+
+function updateIVDisplay() {
+  const m = String(Math.floor(ivSecs / 60)).padStart(2,'0');
+  const s = String(ivSecs % 60).padStart(2,'0');
+  const el = document.getElementById('iv-timer');
+  if (!el) return;
+  el.textContent = `${m}:${s}`;
+  el.className = ivSecs <= 10 ? 'iv-timer warn' : 'iv-timer';
+}
+
+function startIVCountdown() {
+  clearInterval(ivTimer); ivSecs = 60; updateIVDisplay();
+  ivTimer = setInterval(() => {
+    ivSecs--;
+    updateIVDisplay();
+    if (ivSecs <= 0) { clearInterval(ivTimer); submitAns(); }
+  }, 1000);
+}
+
+function setIVQ(idx) {
+  document.getElementById('iv-q-text').textContent = IV_QS[idx];
+  document.getElementById('iv-q-meta').textContent = `Question ${idx + 1} of ${IV_QS.length} · 60 seconds`;
+  document.getElementById('iv-qbadge').textContent = `Q ${idx + 1}/${IV_QS.length}`;
+  startIVCountdown();
+}
+
+function nextIVQ() {
+  ivIdx = (ivIdx + 1) % IV_QS.length;
+  setIVQ(ivIdx);
+}
+
+function submitAns() {
+  clearInterval(ivTimer);
+  stopCam();
+  // Generate scores
+  const base = () => (7 + Math.random() * 2.5).toFixed(1);
+  const overall = 75 + Math.floor(Math.random() * 20);
+  document.getElementById('fb-score').textContent = overall;
+  document.getElementById('fb-gram').textContent = base();
+  document.getElementById('fb-comm').textContent = base();
+  document.getElementById('fb-conf').textContent = base();
+  document.getElementById('fb-vocab').textContent = base();
+  document.getElementById('fb-pace').textContent = base();
+  document.getElementById('fb-eye').textContent = base();
+  const quotes = [
+    '"Great job! Your communication is clear. Try reducing filler words for an even stronger delivery."',
+    '"Excellent! Your examples were specific and well-structured. Keep that energy!"',
+    '"Impressive preparation! Your confidence really came through. Work on varying your sentence length."',
+  ];
+  document.getElementById('fb-title').textContent = overall >= 85 ? 'Outstanding! 🌟' : overall >= 75 ? 'Great Performance! 🎉' : 'Good Effort! 💪';
+  document.getElementById('fb-sub').textContent = overall >= 85 ? 'You\'re interview-ready!' : 'Keep practicing — you\'re improving fast!';
+  document.getElementById('fb-quote').textContent = quotes[Math.floor(Math.random() * quotes.length)];
+  go('s6');
+}
+
+function exitIV() { clearInterval(ivTimer); stopCam(); go('s2'); }
+
+/* ══════════════════════════════════════════════
+   CAMERA — robust implementation
+══════════════════════════════════════════════ */
+let camStream = null, camOn = false, camTick = null, camSecs = 0;
+
+async function toggleCam() {
+  camOn ? stopCam() : await startCam();
+}
+
+async function startCam() {
+  const btn = document.getElementById('cam-btn');
+  const statusEl = document.getElementById('iv-status');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showIVStatus('Camera API not available. Open this file directly in Chrome or Edge browser — not inside a preview.', 'err');
+    return;
+  }
+
+  btn.textContent = '⏳ Starting...';
+  btn.disabled = true;
+  statusEl.className = 'iv-status';
+
+  try {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+    } catch {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+
+    camStream = stream;
+    const vid = document.getElementById('iv-vid');
+    vid.srcObject = stream;
+
+    await new Promise((res) => {
+      vid.onloadedmetadata = res;
+      setTimeout(res, 2000);
+    });
+    await vid.play();
+    camOn = true;
+
+    // Update UI
+    document.getElementById('cam-off').style.display = 'none';
+    document.getElementById('ov-rec').style.display = 'flex';
+    document.getElementById('ov-you').style.display = 'block';
+    document.getElementById('ov-timer-tag').style.display = 'block';
+    document.getElementById('cs-dot').className = 'cs-dot on';
+    document.getElementById('cs-txt').textContent = 'Live';
+    btn.textContent = '🔴 Stop Camera';
+    btn.style.cssText = 'flex:1;border:none;border-radius:var(--r-sm);padding:13px 6px;font-family:Outfit,sans-serif;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,107,107,.2);color:#FF6B6B;border:1px solid rgba(255,107,107,.4)';
+    btn.disabled = false;
+
+    showIVStatus('✅ Camera is live! Answer the question above.', 'ok');
+
+    camSecs = 0;
+    clearInterval(camTick);
+    camTick = setInterval(() => {
+      camSecs++;
+      const m = String(Math.floor(camSecs / 60)).padStart(2,'0');
+      const s = String(camSecs % 60).padStart(2,'0');
+      const el = document.getElementById('cam-timer');
+      if (el) el.textContent = `${m}:${s}`;
+    }, 1000);
+
+    startIVCountdown();
+
+  } catch (err) {
+    const msgs = {
+      'NotAllowedError': '🔒 Camera permission denied. Click the camera icon in your browser address bar → Allow → try again.',
+      'PermissionDeniedError': '🔒 Camera permission denied. Allow access in your browser settings.',
+      'NotFoundError': '📷 No camera detected on this device. Please connect a webcam.',
+      'DevicesNotFoundError': '📷 No camera detected. Please connect a webcam.',
+      'NotReadableError': '⚠️ Camera is being used by another app (Zoom, Teams, etc.). Close it and try again.',
+      'TrackStartError': '⚠️ Camera hardware error. Close other apps using the camera and try again.',
+      'SecurityError': '🔐 Security block. Open this file directly in Chrome (not from an iframe or embed).',
+    };
+    showIVStatus(msgs[err.name] || `❌ Camera error (${err.name}). Open in Chrome directly.`, 'err');
+    btn.textContent = '🔄 Retry Camera';
+    btn.style.cssText = '';
+    btn.disabled = false;
+  }
+}
+
+function stopCam() {
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  camOn = false;
+  clearInterval(camTick);
+
+  const vid = document.getElementById('iv-vid');
+  if (vid) vid.srcObject = null;
+
+  const camOff = document.getElementById('cam-off');
+  if (camOff) camOff.style.display = 'flex';
+  const ovRec = document.getElementById('ov-rec');
+  if (ovRec) ovRec.style.display = 'none';
+  const ovYou = document.getElementById('ov-you');
+  if (ovYou) ovYou.style.display = 'none';
+  const ovTt = document.getElementById('ov-timer-tag');
+  if (ovTt) ovTt.style.display = 'none';
+
+  const dot = document.getElementById('cs-dot');
+  if (dot) dot.className = 'cs-dot';
+  const txt = document.getElementById('cs-txt');
+  if (txt) txt.textContent = 'Camera Off';
+
+  const btn = document.getElementById('cam-btn');
+  if (btn) { btn.textContent = '📷 Enable Camera'; btn.style.cssText = ''; btn.disabled = false; }
+
+  const st = document.getElementById('iv-status');
+  if (st) st.className = 'iv-status';
+}
+
+function showIVStatus(msg, type) {
+  const el = document.getElementById('iv-status');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = `iv-status ${type}`;
+  if (type === 'ok') setTimeout(() => { if (el.className.includes('ok')) el.className = 'iv-status'; }, 4000);
+}
+
+window.addEventListener('beforeunload', () => { stopCam(); clearInterval(ivTimer); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && camOn) stopCam(); });
+
+// Init first IV question display
+document.getElementById('iv-q-text').textContent = IV_QS[0];
+</script>
+</body>
+</html>
